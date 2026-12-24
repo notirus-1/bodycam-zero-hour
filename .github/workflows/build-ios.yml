@@ -16,7 +16,16 @@ jobs:
         uses: actions/checkout@v4
 
       - name: Install XcodeGen
-        run: brew install xcodegen
+        run: |
+          curl -fsSL https://github.com/yonaskolb/XcodeGen/releases/download/2.49.1/xcodegen.zip -o /tmp/xcodegen.zip
+          unzip -q /tmp/xcodegen.zip -d /tmp
+          sudo mkdir -p /usr/local/bin /usr/local/share
+          sudo cp -f /tmp/xcodegen/bin/xcodegen /usr/local/bin/xcodegen
+          sudo chmod +x /usr/local/bin/xcodegen
+          sudo rm -rf /usr/local/share/xcodegen
+          sudo cp -R /tmp/xcodegen/share/xcodegen /usr/local/share/xcodegen
+          rm -rf /tmp/xcodegen /tmp/xcodegen.zip
+          xcodegen --version
 
       - name: Inspect Xcode
         run: xcodebuild -version && xcodebuild -showsdks
