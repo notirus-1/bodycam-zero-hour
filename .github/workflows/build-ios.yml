@@ -1,0 +1,77 @@
+name: Build iOS IPA
+
+on:
+  push:
+    branches: ["**"]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  build-ipa:
+    runs-on: macos-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Install XcodeGen
+        run: brew install xcodegen
+
+      - name: Inspect Xcode
+        run: xcodebuild -version && xcodebuild -showsdks
+
+      - name: Generate Xcode project
+        run: cd ios && xcodegen generate
+
+      - name: Compile arm64 Release .app
+        run: |
+          cd ios
+          xcodebuild \
+            -project BodycamZeroHour.xcodeproj \
+            -scheme BodycamZeroHour \
+            -configuration Release \
+            -sdk iphoneos \
+            -destination "generic/platform=iOS" \
+            -derivedDataPath build \
+            CODE_SIGN_IDENTITY="" \
+            CODE_SIGNING_REQUIRED=NO \
+            CODE_SIGNING_ALLOWED=NO \
+            build
+
+      - name: Verify compiled .app bundle
+        run: |
+          APP="ios/build/Build/Products/Release-iphoneos/BodycamZeroHour.app"
+          test -f "$APP/BodycamZeroHour"
+          file "$APP/BodycamZeroHour" | tee /dev/stderr | grep -q "arm64"
+          test -f "$APP/www/index.html"
+          test -f "$APP/www/styles.css"
+          test -f "$APP/www/bundle.js"
+
+      - name: Package and ad-hoc sign IPA
+        run: |
+          mkdir -p dist/Payload
+          cp -R ios/build/Build/Products/Release-iphoneos/BodycamZeroHour.app dist/Payload/
+          codesign --force --deep --sign - dist/Payload/BodycamZeroHour.app
+          (cd dist && zip -r -9 ../BodycamZeroHour-v1.0.0.ipa Payload)
+          unzip -t BodycamZeroHour-v1.0.0.ipa
+          ls -lh BodycamZeroHour-v1.0.0.ipa
+
+      - name: Upload workflow artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: BodycamZeroHour-iOS-IPA
+          path: BodycamZeroHour-v1.0.0.ipa
+
+      - name: Publish GitHub Release v1.0.0
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          if gh release view v1.0.0 >/dev/null 2>&1; then
+            gh release upload v1.0.0 BodycamZeroHour-v1.0.0.ipa --clobber
+          else
+            gh release create v1.0.0 BodycamZeroHour-v1.0.0.ipa \
+              --target "$GITHUB_SHA" \
+              --title "Bodycam: Zero Hour v1.0.0 (iOS IPA)" \
+              --notes "Compiled arm64 iOS IPA (ad-hoc signed). Install with AltStore, SideStore, Sideloadly, TrollStore, or ESign."
+          fi

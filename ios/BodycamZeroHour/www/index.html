@@ -1,0 +1,147 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <title>BWC-04 // TACTICAL RESPONSE</title>
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+  <canvas id="game-canvas"></canvas>
+
+  <!-- AXON-STYLE BODYCAM WATERMARK (always visible in-game) -->
+  <div id="hud" class="hidden">
+    <div class="bwc-osd">
+      <div class="bwc-row">
+        <span class="rec-dot"></span>
+        <span class="bwc-rec">REC</span>
+        <span class="bwc-id">AXON-TAC BWC-04 // SWAT-1</span>
+      </div>
+      <div class="bwc-row sub">
+        <span id="bwc-clock">2026-12-23 00:00:00 UTC</span>
+        <span class="bwc-sep">|</span>
+        <span>CHEST MOUNT 1080P60</span>
+      </div>
+    </div>
+
+    <!-- Top-Left Objectives & Radio Feed -->
+    <div class="tac-top-left">
+      <div class="obj-box">
+        <div class="obj-hdr">ROE // OBJECTIVES</div>
+        <div id="obj-suspects">SUSPECTS REMAINING: 0</div>
+        <div id="obj-civilians">CIVILIANS UNSECURED: 0</div>
+      </div>
+      <div id="radio-feed" class="radio-feed"></div>
+    </div>
+
+    <!-- Center ROE Alert Banner & Reticle -->
+    <div id="roe-banner" class="roe-banner"></div>
+    <div class="reticle-dot"></div>
+    <div id="interact-prompt" class="interact-prompt hidden"></div>
+
+    <!-- Bottom-Left Vitals & Weapon Info -->
+    <div class="tac-vitals">
+      <div class="vital-bars">
+        <div class="bar-row"><span>HP</span><div class="bar-track"><div id="hp-bar" class="bar-fill hp"></div></div></div>
+        <div class="bar-row"><span>KEVLAR</span><div class="bar-track"><div id="armor-bar" class="bar-fill armor"></div></div></div>
+      </div>
+      <div class="weapon-readout">
+        <div id="weapon-name" class="w-name">MK18 MOD 1</div>
+        <div class="w-sub">
+          <span id="ammo-count">30 / 120</span>
+          <span class="sep">&bull;</span>
+          <span id="flash-count">M84 x3</span>
+        </div>
+      </div>
+    </div>
+
+    <!-- Desktop quick-hint (hidden on touch) -->
+    <button id="btn-toggle-touch" class="touch-toggle-btn" title="Toggle Touch Controls">TOUCH HUD</button>
+  </div>
+
+  <!-- MOBILE TACTICAL TOUCH CONTROLS -->
+  <div id="touch-controls" class="hidden">
+    <div id="touch-move-zone" class="touch-move-zone">
+      <div id="stick-base" class="stick-base">
+        <div id="stick-knob" class="stick-knob"></div>
+      </div>
+    </div>
+
+    <div id="touch-look-zone" class="touch-look-zone"></div>
+
+    <!-- Top-Right / Utility Strip -->
+    <div class="touch-top-bar">
+      <button id="btn-light" class="tac-pill toggled">LIGHT</button>
+      <button id="btn-nvg" class="tac-pill">NVG</button>
+      <button id="btn-swap" class="tac-pill">SWAP</button>
+      <button id="btn-crouch" class="tac-pill">CROUCH</button>
+    </div>
+
+    <!-- Right-Hand Action Cluster -->
+    <div class="touch-right-cluster">
+      <button id="btn-breach" class="tac-btn breach hidden">BREACH</button>
+      <button id="btn-interact" class="tac-btn interact dim">USE</button>
+      <button id="btn-yell" class="tac-btn yell">YELL</button>
+      <button id="btn-flash" class="tac-btn flash">FLASH</button>
+      <button id="btn-reload" class="tac-btn reload">RLD</button>
+      <button id="btn-ads" class="tac-btn ads">ADS</button>
+      <button id="btn-fire" class="tac-btn fire">FIRE</button>
+    </div>
+  </div>
+
+  <!-- MISSION BRIEFING MENU -->
+  <div id="menu-screen" class="overlay-screen">
+    <div class="menu-panel">
+      <div class="menu-header">
+        <div class="badge-line">
+          <span class="rec-dot"></span>
+          <span>METROPOLITAN TACTICAL RESPONSE // BWC-04</span>
+        </div>
+        <h1>BODYCAM: ZERO HOUR</h1>
+        <p class="tagline">REALISTIC CQB &amp; RULES OF ENGAGEMENT SIMULATOR</p>
+      </div>
+
+      <div class="menu-body">
+        <div id="mission-list" class="mission-list"></div>
+        <div class="briefing-col">
+          <div class="briefing-hdr">TOC MISSION BRIEFING</div>
+          <p id="briefing-text" class="briefing-text"></p>
+          <div class="roe-box">
+            <div class="roe-title">RULES OF ENGAGEMENT (ROE)</div>
+            <ul>
+              <li>Yell for compliance (<strong>YELL / F</strong>) before engaging uncertain targets.</li>
+              <li>Deploy <strong>M84 Flashbangs</strong> &amp; <strong>Kick Breach</strong> doors to force surrenders.</li>
+              <li>Restrain kneeling suspects &amp; civilians (<strong>CUFF / E</strong>) and bag dropped weapons.</li>
+              <li>Shooting surrendering subjects or civilians incurs severe ROE penalties.</li>
+            </ul>
+          </div>
+          <button id="btn-deploy" class="deploy-btn">DEPLOY ENTRY TEAM</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- MISSION DEBRIEF SCREEN -->
+  <div id="debrief-screen" class="overlay-screen hidden">
+    <div class="debrief-panel">
+      <div class="debrief-top">
+        <div>
+          <div class="badge-line">TOC AFTER-ACTION REPORT // BWC-04</div>
+          <h2 id="debrief-title" class="debrief-title win">MISSION ACCOMPLISHED</h2>
+        </div>
+        <div class="grade-box">
+          <span>RANK</span>
+          <strong id="debrief-grade">S</strong>
+        </div>
+      </div>
+      <div id="debrief-stats" class="debrief-stats"></div>
+      <div class="debrief-actions">
+        <button id="btn-retry" class="deploy-btn">REDEPLOY</button>
+        <button id="btn-back-menu" class="secondary-btn">MISSION SELECT</button>
+      </div>
+    </div>
+  </div>
+
+  <script src="bundle.js"></script>
+</body>
+</html>
